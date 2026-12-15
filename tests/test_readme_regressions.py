@@ -98,6 +98,25 @@ class ReadmeRegressionTests(unittest.TestCase):
                 torch.testing.assert_close(energy, phi.square().sum(dim=1))
                 self.assertEqual(float(actual[0, 0, 0, -1]), 0.75)
 
+    @torch.no_grad()
+    def test_real_models_recover_the_undispersed_width(self):
+        arch = ROOT / "real/test_code/architecture"
+        for filename, cls in [
+            ("GAP_Net", "GAP_net"),
+            ("Lambda_Net", "Lambda_Net"),
+            ("DAUHST", "DAUHST"),
+        ]:
+            model = getattr(load_module(arch / f"{filename}.py"), cls)().eval()
+            for width in [128, 401]:
+                with self.subTest(model=cls, width=width):
+                    # A non-square scene catches both a fixed crop and width = height.
+                    measurement = torch.rand(1, 32, width + 2 * (28 - 1))
+                    phi = torch.zeros(1, 28, *measurement.shape[1:])
+                    for band in range(28):
+                        phi[:, band, :, 2 * band : 2 * band + width] = 1
+                    result = model(measurement, phi, phi.square().sum(1))
+                    self.assertEqual(result.shape, (1, 28, 32, width))
+
     def test_simulation_reader_ignores_unrelated_downloads(self):
         directory = str(ROOT / "simulation/train_code")
         sys.path.insert(0, directory)

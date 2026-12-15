@@ -309,7 +309,7 @@ class SAHAB(nn.Module):
         if self.sparse:
             mask_select = mask.topk(mask.shape[1] // 2, dim=1)[1]  # [b,nh*nw//2]
             x_select = batch_gather(x, mask_select, 1)  # [b,nh*nw//2,hh*ww*c]
-            x_select = x_select.reshape(b*N//2,-1,c)
+            x_select = x_select.reshape(b * (N // 2), -1, c)
             x_select = self.attn(x_select)+x_select
             x_select = x_select.view(b,N//2,-1)
             x = batch_scatter(x.clone(), x_select, 1, mask_select)
@@ -553,13 +553,19 @@ class CST(nn.Module):
         """
 
         x = self.initial_x(x)
+        h, w = x.shape[-2:]
+        # Each level uses 16x16 attention windows, including the downsampled bottleneck.
+        multiple = 16 * (2 ** self.stage)
+        pad_h, pad_w = (-h) % multiple, (-w) % multiple
+        if pad_h or pad_w:
+            x = F.pad(x, (0, pad_w, 0, pad_h), mode='reflect')
 
         # Feature Extraction
         if self.sparse:
             fea,mask = self.fe(x)
         else:
             fea = self.fe(x)
-            mask = torch.randn((b,1,h,w)).cuda()
+            mask = torch.randn_like(x[:, :1])
 
         # Encoder
         fea_encoder = []
@@ -583,9 +589,8 @@ class CST(nn.Module):
 
         # Output projection
         out = self.out_proj(fea) + x
-        if self.sparse:
-            return out, mask
-        return out
+        # Real-scene inference only needs the reconstruction, without the padded border.
+        return out[..., :h, :w]
 
 
 

@@ -48,10 +48,10 @@ def load_mask(path,size=660):
     mask_3d_shift_s[mask_3d_shift_s == 0] = 1
     mask_3d_shift = torch.FloatTensor(mask_3d_shift.copy()).permute(2, 0, 1)
     mask_3d_shift_s = torch.FloatTensor(mask_3d_shift_s.copy())
-    return mask_3d_shift.unsqueeze(0), mask_3d_shift_s.unsqueeze(0)
+    return mask_3d_shift.unsqueeze(0), mask_3d_shift_s.unsqueeze(0), mask.shape
 
 HR_HSI = prepare_data(opt.data_path, 5)
-mask_3d_shift, mask_3d_shift_s = load_mask(opt.mask_path)
+mask_3d_shift, mask_3d_shift_s, spatial_shape = load_mask(opt.mask_path)
 
 pretrained_model_path = opt.pretrained_model_path
 save_path = opt.outf
@@ -80,8 +80,10 @@ for j in range(5):
         mask_3d_shift = mask_3d_shift.cuda()
         mask_3d_shift_s = mask_3d_shift_s.cuda()
         out = model(input, mask_3d_shift, mask_3d_shift_s)
-        result = out
-        result = result.clamp(min=0., max=1.)
+        expected_shape = (input.shape[0], mask_3d_shift.shape[1], *spatial_shape)
+        if out.shape != expected_shape:
+            raise ValueError(f"{opt.method} returned {tuple(out.shape)}, expected {expected_shape}")
+        result = out.clamp(min=0., max=1.)
     k = k + 1
     res = result.cpu().permute(2,3,1,0).squeeze(3).numpy()
     predictions.append(res)

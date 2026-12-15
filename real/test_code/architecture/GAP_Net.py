@@ -134,7 +134,6 @@ class GAP_net(nn.Module):
             Phi_s = torch.rand((1, 256, 310)).cuda()
         else:
             Phi, Phi_s = input_mask, input_mask_s
-        x_list = []
         x = At(y, Phi)  # v0=H^T y
         ### 1-3
         yb = A(x, Phi)
@@ -174,16 +173,16 @@ class GAP_net(nn.Module):
         x = shift_back_3d(x)
         x = self.unet7(x)
         x = shift_3d(x)
-        x_list.append(x[:, :, :, 0:256])
         yb = A(x, Phi)
         x = x + At(torch.div(y - yb, Phi_s), Phi)
         x = shift_back_3d(x)
         x = self.unet8(x)
         x = shift_3d(x)
-        x_list.append(x[:, :, :, 0:256])
         yb = A(x, Phi)
         x = x + At(torch.div(y - yb, Phi_s), Phi)
         x = shift_back_3d(x)
         x = self.unet9(x)
-        x = shift_3d(x)
-        return x[:, :, :, :384]
+        # Preserve the final shift used in training, then trim the dispersion margin.
+        step = 2
+        width = y.shape[-1] - step * (x.shape[1] - 1)
+        return shift_3d(x, step)[..., :width]

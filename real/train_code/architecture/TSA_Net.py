@@ -125,14 +125,14 @@ class TSA_Transform(nn.Module):
             self.down_sample = None
             self.up_sample = None
 
-        spec_dim = int(uSpace[0] / 4 - 3) * int(uSpace[1] / 4 - 3)
+        spec_size = tuple(d // 4 - 3 for d in uSpace)
         self.preproc = conv1x1_block(inChannel, outChannel, _NORM_ATTN)
         self.query_x = Feature_Spatial(outChannel, nHead, int(uSpace[1] / 4), uAttn[0], mode)
         self.query_y = Feature_Spatial(outChannel, nHead, int(uSpace[0] / 4), uAttn[0], mode)
-        self.query_lambda = Feature_Spectral(outChannel, nHead, spec_dim, uAttn[1])
+        self.query_lambda = Feature_Spectral(outChannel, nHead, spec_size, uAttn[1])
         self.key_x = Feature_Spatial(outChannel, nHead, int(uSpace[1] / 4), uAttn[0], mode)
         self.key_y = Feature_Spatial(outChannel, nHead, int(uSpace[0] / 4), uAttn[0], mode)
-        self.key_lambda = Feature_Spectral(outChannel, nHead, spec_dim, uAttn[1])
+        self.key_lambda = Feature_Spectral(outChannel, nHead, spec_size, uAttn[1])
         self.value = conv1x1_block(outChannel, nHead * outChannel, _NORM_ATTN)
         self.aggregation = nn.Linear(nHead * outChannel, outChannel)
 
@@ -195,6 +195,7 @@ class Feature_Spatial(nn.Module):
         padding = [(0, 2), (1, 2)]
         self.conv1 = conv_block(inChannel, nHead, kernel[mode[0]], stride[mode[0]], padding[mode[0]], _NORM_ATTN)
         self.conv2 = conv_block(nHead, nHead, kernel[mode[1]], stride[mode[1]], padding[mode[1]], _NORM_ATTN)
+        self.shift_dim = shiftDim
         self.fully = fully_block(shiftDim, outDim, _NORM_FC)
 
     def forward(self, image, direction):
@@ -202,7 +203,11 @@ class Feature_Spatial(nn.Module):
             image = image.permute(0, 1, 3, 2)
         feat = self.conv1(image)
         feat = self.conv2(feat)
-        # import pdb; pdb.set_trace()
+        # Keep the attention axis at the current size and resize only the
+        # feature axis consumed by the original linear projection.
+        if feat.size(-1) != self.shift_dim:
+            feat = F.interpolate(feat, size=(feat.size(-2), self.shift_dim),
+                                 mode='bilinear', align_corners=False)
         feat = self.fully(feat)
         return feat
 
@@ -210,17 +215,21 @@ class Feature_Spatial(nn.Module):
 class Feature_Spectral(nn.Module):
     """ Spectral Feature Generation Component """
 
-    def __init__(self, inChannel, nHead, viewDim, outDim):
+    def __init__(self, inChannel, nHead, projection_size, outDim):
         super(Feature_Spectral, self).__init__()
         self.inChannel = inChannel
         self.conv1 = conv_block(inChannel, inChannel, 5, 2, 0, _NORM_ATTN)
         self.conv2 = conv_block(inChannel, inChannel, 5, 2, 0, _NORM_ATTN)
-        self.fully = fully_block(viewDim, int(nHead * outDim), _NORM_FC)
+        self.projection_size = projection_size
+        self.fully = fully_block(projection_size[0] * projection_size[1], int(nHead * outDim), _NORM_FC)
 
     def forward(self, image):
         bs = image.size(0)
         feat = self.conv1(image)
         feat = self.conv2(feat)
+        # Restore the projection grid before flattening so spatial neighbors stay adjacent.
+        if feat.shape[-2:] != self.projection_size:
+            feat = F.interpolate(feat, size=self.projection_size, mode='bilinear', align_corners=False)
         feat = feat.view(bs, self.inChannel, -1)
         feat = self.fully(feat)
         return feat
@@ -261,18 +270,11 @@ class TSA_Net(nn.Module):
         self.fution = nn.Conv2d(28, 28, 3, 1, 1, bias=False)
 
     def initial_x(self, y):
-        """
-        :param y: [b,1,256,310]
-        :param Phi: [b,28,256,310]
-        :return: z: [b,28,256,310]
-        """
+        """Align the 28 bands of a [B, H, W + 54] measurement."""
         nC, step = 28, 2
-        bs, row, col = y.shape
-        x = torch.zeros(bs, nC, row, row).cuda().float()
-        for i in range(nC):
-            x[:, i, :, :] = y[:, :, step * i:step * i + col - (nC - 1) * step]
-        x = self.fution(x)
-        return x
+        width = y.shape[-1] - step * (nC - 1)
+        bands = [y[..., step * i:step * i + width] for i in range(nC)]
+        return self.fution(torch.stack(bands, dim=1))
 
     def forward(self, x, input_mask=None):
 

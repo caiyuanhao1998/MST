@@ -118,20 +118,22 @@ class Decoding(nn.Module):
                                              )
 
 
+    def _merge(self, skip, x):
+        # Pooling rounds odd sizes down, so doubling alone can miss a row or column.
+        x = F.interpolate(x, size=skip.shape[-2:], mode=self.upMode, align_corners=False)
+        return torch.cat([skip, x], dim=1)
+
     def forward(self, E1, E2, E3, E4, E5):
-        ## decoding blocks
-        D1 = self.D1(torch.cat([E4, F.interpolate(E5, scale_factor=2, mode=self.upMode)], dim=1))
-        D2 = self.D2(torch.cat([E3, F.interpolate(D1, scale_factor=2, mode=self.upMode)], dim=1))
-        D3 = self.D3(torch.cat([E2, F.interpolate(D2, scale_factor=2, mode=self.upMode)], dim=1))
-        D4 = self.D4(torch.cat([E1, F.interpolate(D3, scale_factor=2, mode=self.upMode)], dim=1))
+        D1 = self.D1(self._merge(E4, E5))
+        D2 = self.D2(self._merge(E3, D1))
+        D3 = self.D3(self._merge(E2, D2))
+        features = self._merge(E1, D3)
+        D4 = self.D4(features)
 
-        ## estimating the regularization parameters w
         w = self.w_generator(D4)
-
-        ## generate 3D filters
-        f1 = self.filter_g_1(torch.cat([E1, F.interpolate(D3, scale_factor=2, mode=self.upMode)], dim=1))
-        f2 = self.filter_g_2(torch.cat([E1, F.interpolate(D3, scale_factor=2, mode=self.upMode)], dim=1))
-        f3 = self.filter_g_3(torch.cat([E1, F.interpolate(D3, scale_factor=2, mode=self.upMode)], dim=1))
+        f1 = self.filter_g_1(features)
+        f2 = self.filter_g_2(features)
+        f3 = self.filter_g_3(features)
         return w, f1, f2, f3
 
 

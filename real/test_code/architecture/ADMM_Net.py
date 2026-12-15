@@ -117,11 +117,13 @@ class ADMM_net(nn.Module):
         self.gamma9 = torch.nn.Parameter(torch.Tensor([0]))
 
     def forward(self, y, input_mask=None, input_mask_s=None):
-        if input_mask == None:
+        if input_mask is None:
             Phi = torch.rand((1, 28, 256, 310)).cuda()
             Phi_s = torch.rand((1, 256, 310)).cuda()
-        else:
+        elif isinstance(input_mask, (tuple, list)):
             Phi, Phi_s = input_mask
+        else:
+            Phi, Phi_s = input_mask, input_mask_s
         x_list = []
         theta = At(y,Phi)
         b = torch.zeros_like(Phi)
@@ -197,5 +199,7 @@ class ADMM_net(nn.Module):
         x1 = x-b
         x1 = shift_back_3d(x1)
         theta = self.unet9(x1)
-        theta = shift_3d(theta)
-        return theta[:, :, :, :384]
+        # Keep the final shift used during training and remove only the dispersion margin.
+        step = 2
+        width = y.shape[-1] - step * (theta.shape[1] - 1)
+        return shift_3d(theta, step)[..., :width]

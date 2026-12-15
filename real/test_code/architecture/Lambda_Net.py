@@ -176,5 +176,7 @@ class Lambda_Net(nn.Module):
         out = self.conv_last5(out3)+res0
         out = out[:, :, :h_inp, :w_inp]
 
-        return shift_back_3d(out)[:, :, :, :384]
+        step = 2
+        width = w_inp - step * (out.shape[1] - 1)
+        return shift_back_3d(out, step)[..., :width]
 

@@ -197,5 +197,6 @@ class ADMM_net(nn.Module):
         x1 = x-b
         x1 = shift_back_3d(x1)
         theta = self.unet9(x1)
-        theta = shift_3d(theta)
-        return theta[:, :, :, :384]
+        step = 2
+        width = y.shape[-1] - step * (theta.shape[1] - 1)
+        return shift_3d(theta, step)[..., :width]

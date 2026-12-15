@@ -71,7 +71,8 @@ class HS_MSA(nn.Module):
         else:
             seq_l1 = window_size[0] * window_size[1]
             self.pos_emb1 = nn.Parameter(torch.Tensor(1, 1, heads//2, seq_l1, seq_l1))
-            h,w = 384//self.heads, 384//self.heads
+            # Keep the native 384-pixel parameter shape for existing checkpoints.
+            h, w = 384 // self.heads, 384 // self.heads
             seq_l2 = h*w//seq_l1
             self.pos_emb2 = nn.Parameter(torch.Tensor(1, 1, heads//2, seq_l2, seq_l2))
             trunc_normal_(self.pos_emb1)
@@ -129,7 +130,13 @@ class HS_MSA(nn.Module):
             q2, k2, v2 = map(lambda t: rearrange(t, 'b n mm (h d) -> b n h mm d', h=self.heads//2), (q2, k2, v2))
             q2 *= self.scale
             sim2 = einsum('b n h i d, b n h j d -> b n h i j', q2, k2)
-            sim2 = sim2 + self.pos_emb2
+            bias = self.pos_emb2
+            if bias.shape[-2:] != sim2.shape[-2:]:
+                # Resize once for the whole batch. Antialiasing keeps small crops
+                # from sampling only a sparse subset of the learned positions.
+                bias = F.interpolate(bias.squeeze(0), size=sim2.shape[-2:], mode='bilinear',
+                                     align_corners=False, antialias=True).unsqueeze(0)
+            sim2 = sim2 + bias
             attn2 = sim2.softmax(dim=-1)
             out2 = einsum('b n h i j, b n h j d -> b n h i d', attn2, v2)
             out2 = rearrange(out2, 'b n h mm d -> b n mm (h d)')
@@ -331,28 +338,16 @@ class DAUHST(nn.Module):
             )
 
     def initial_x(self, y):
-        """
-        :param y: [b,1,256,310]
-        :param Phi: [b,28,256,310]
-        :return: z: [b,28,256,310]
-        """
+        """Align the 28 bands of a [B, H, W + 54] measurement."""
         nC, step = 28, 2
-        bs, row, col = y.shape
-        x = torch.zeros(bs, nC, row, row).cuda().float()
-        for i in range(nC):
-            x[:, i, :, :] = y[:, :, step * i:step * i + col - (nC - 1) * step]
-        x = self.fution(x)
-        return x
+        width = y.shape[-1] - step * (nC - 1)
+        bands = [y[..., step * i:step * i + width] for i in range(nC)]
+        return self.fution(torch.stack(bands, dim=1))
 
     def forward(self, x, input_mask=None):
-        """
-        :param y: [b,256,310]
-        :param Phi: [b,28,256,310]
-        :param Phi_PhiT: [b,256,310]
-        :return: z_crop: [b,28,256,256]
-        """
+        """Return the reconstruction at the original crop size."""
         x = self.initial_x(x)
         for i in range(self.num_iterations):
             x = self.denoisers[i](x)
-        return x[:, :, :, 0:384]
+        return x
 

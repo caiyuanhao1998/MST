@@ -337,28 +337,20 @@ class DAUHST(nn.Module):
             )
 
     def initial_x(self, y):
-        """
-        :param y: [b,1,256,310]
-        :param Phi: [b,28,256,310]
-        :return: z: [b,28,256,310]
-        """
+        """Align a [B, H, W + 54] measurement to the native band width W."""
         nC, step = 28, 2
         bs, row, col = y.shape
-        x = torch.zeros(bs, nC, row, row).cuda().float()
+        width = col - (nC - 1) * step
+        x = y.new_empty(bs, nC, row, width)
         for i in range(nC):
-            x[:, i, :, :] = y[:, :, step * i:step * i + col - (nC - 1) * step]
+            x[:, i, :, :] = y[:, :, step * i:step * i + width]
         x = self.fution(x)
         return x
 
     def forward(self, x, input_mask=None, input_mask_s=None):
-        """
-        :param y: [b,256,310]
-        :param Phi: [b,28,256,310]
-        :param Phi_PhiT: [b,256,310]
-        :return: z_crop: [b,28,256,256]
-        """
+        """Return the full [B, 28, H, W] reconstruction."""
         x = self.initial_x(x)
         for i in range(self.num_iterations):
             x = self.denoisers[i](x)
-        return x[:, :, :, 0:384]
+        return x
 

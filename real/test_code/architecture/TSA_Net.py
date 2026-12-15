@@ -261,24 +261,42 @@ class TSA_Net(nn.Module):
         self.fution = nn.Conv2d(28, 28, 3, 1, 1, bias=False)
 
     def initial_x(self, y):
-        """
-        :param y: [b,1,256,310]
-        :param Phi: [b,28,256,310]
-        :return: z: [b,28,256,310]
-        """
+        """Align all bands of the measurement before splitting the scene into tiles."""
         nC, step = 28, 2
-        bs, row, col = y.shape
-        x = torch.zeros(bs, nC, row, row).cuda().float()
-        for i in range(nC):
-            x[:, i, :, :] = y[:, :, step * i:step * i + col - (nC - 1) * step]
-        x = self.fution(x)
-        return x
+        width = y.shape[-1] - step * (nC - 1)
+        bands = [y[..., step * i:step * i + width] for i in range(nC)]
+        return self.fution(torch.stack(bands, dim=1))
 
     def forward(self, x, input_mask=None, input_mask_s=None):
-
         x = self.initial_x(x)
-        # print(x.shape)
+        h, w = x.shape[-2:]
+        # The trained spatial and spectral projections require 384x384 inputs.
+        tile = 384
+        if h < tile or w < tile:
+            x = F.pad(x, (0, max(0, tile - w), 0, max(0, tile - h)), mode='replicate')
+        height, width = x.shape[-2:]
+        if height == width == tile:
+            return self._forward_tile(x)[..., :h, :w]
 
+        def starts(length):
+            last = length - tile
+            return [*range(0, last, tile * 3 // 4), last]
+
+        # Give the interior of each tile more weight, keeping outer edges nonzero.
+        ramp = torch.arange(1, tile + 1, device=x.device, dtype=x.dtype)
+        ramp = torch.minimum(ramp, ramp.flip(0)) / (tile // 2)
+        weight = torch.outer(ramp, ramp)
+        output = x.new_zeros((x.shape[0], self.conv_last.out_channels, height, width))
+        total = x.new_zeros((height, width))
+        for top in starts(height):
+            for left in starts(width):
+                rows, cols = slice(top, top + tile), slice(left, left + tile)
+                pred = self._forward_tile(x[..., rows, cols])
+                output[..., rows, cols] += pred * weight
+                total[rows, cols] += weight
+        return output[..., :h, :w] / total[:h, :w]
+
+    def _forward_tile(self, x):
         enc1, enc1_pre = self.tconv_down1(x)
         enc2, enc2_pre = self.tconv_down2(enc1)
         enc3, enc3_pre = self.tconv_down3(enc2)

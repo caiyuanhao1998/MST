@@ -57,7 +57,8 @@ if __name__ == "__main__":
         loader_train = tud.DataLoader(Dataset, num_workers=8, batch_size=opt.batch_size, shuffle=True)
 
         scheduler.step(epoch)
-        epoch_loss = 0
+        loss_sum = 0.0
+        samples_seen = 0
 
         start_time = time.time()
         for i, (input, label, Mask, Phi, Phi_s) in enumerate(loader_train):
@@ -78,7 +79,10 @@ if __name__ == "__main__":
                 # print(out.shape, label.shape)
                 loss = criterion(out, label)
 
-            epoch_loss += loss.item()
+            # The loss is a batch mean. Weight it by the actual size of this batch.
+            batch_size = label.size(0)
+            loss_sum += loss.item() * batch_size
+            samples_seen += batch_size
 
             optimizer.zero_grad()
             loss.backward()
@@ -87,10 +91,10 @@ if __name__ == "__main__":
 
             if i % (1000) == 0:
                 print('%4d %4d / %4d loss = %.10f time = %s' % (
-                    epoch, i, len(Dataset) // opt.batch_size, epoch_loss / ((i + 1) * opt.batch_size),
+                    epoch, i + 1, len(loader_train), loss_sum / samples_seen,
                     datetime.datetime.now()))
 
 
         elapsed_time = time.time() - start_time
-        print('epcoh = %4d , loss = %.10f , time = %4.2f s' % (epoch, epoch_loss / len(Dataset), elapsed_time))
+        print('epcoh = %4d , loss = %.10f , time = %4.2f s' % (epoch, loss_sum / samples_seen, elapsed_time))
         torch.save(model.state_dict(), os.path.join(opt.outf, 'model_%03d.pth' % epoch))
