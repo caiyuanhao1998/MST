@@ -96,11 +96,11 @@ def spectrum_figure(record, wavelengths, xy=None):
         x, y = xy
         original, reconstructed = record["synthetic_hsi"][y, x], record["cube"][y, x]
         title = f"Pixel ({x}, {y})"
-    figure = Figure(figsize=(8, 3.6), layout="constrained")
+    figure = Figure(figsize=(5.6, 2.85), dpi=150, layout="constrained")
     ax = figure.subplots()
     ax.plot(wavelengths, original, color="#6366f1", linewidth=1.8, label="Synthetic HSI")
     ax.plot(wavelengths, reconstructed, color="#f97316", linewidth=1.8, label="Reconstruction")
     ax.set(xlabel="Wavelength (nm)", ylabel="Intensity", title=title)
     ax.grid(alpha=0.2)
-    ax.legend(frameon=False, fontsize=9)
+    ax.legend(frameon=False, fontsize=8.5)
     return figure

@@ -6,6 +6,7 @@ import logging
 import os
 import socket
 import tempfile
+from base64 import b64encode
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
@@ -29,82 +30,162 @@ from mst_demo.spectral import (
 )
 
 LOG = logging.getLogger(__name__)
-CSS = """
-.gradio-container {max-width:1240px !important; width:100% !important;
- min-width:0 !important; margin:auto;}
-footer {display:none !important;}
-#hero h1 {font-size:34px; letter-spacing:-.7px; margin-bottom:4px;}
-#reconstruct {min-height:44px;}
-#input-column, #result-column {gap:12px;}
-#channel-strip-label p, #example-strip-label p {margin:0; font-size:13px;}
-#rgb-input .image-container, #reconstruction-preview .image-container,
-#rgb-input .image-frame, #reconstruction-preview .image-frame {
- width:100% !important; height:100% !important;
-}
-#rgb-input .image-frame img, #reconstruction-preview .image-frame img {
- width:100% !important; height:100% !important; object-fit:contain !important;
-}
-:is(#spectral-gallery, #sci-examples) {min-height:116px; width:100% !important; min-width:0 !important; overflow:hidden;}
-:is(#spectral-gallery, #sci-examples) .grid-wrap {width:100%; min-width:0; max-width:100%; overflow-x:auto !important; overflow-y:hidden !important;
- height:114px !important; padding:8px !important; box-sizing:border-box; scrollbar-width:thin;}
-:is(#spectral-gallery, #sci-examples) .grid-container {display:grid !important; grid-auto-flow:column !important;
- grid-template-columns:none !important; grid-auto-columns:86px !important;
- grid-template-rows:92px !important; grid-auto-rows:92px !important;
- gap:8px !important; width:max-content !important; min-width:100%;}
-:is(#spectral-gallery, #sci-examples) .gallery-item {width:86px !important; height:92px !important;}
-:is(#spectral-gallery, #sci-examples) .caption-label {left:4px; right:4px; bottom:3px; padding:2px;
- max-width:calc(100% - 8px); font-size:10px; line-height:1.2; white-space:normal; text-align:center;}
-:is(#spectral-gallery, #sci-examples) .thumbnail-lg:hover .caption-label {opacity:1;}
-#export-help p {font-size:13px;}
-:is(#spectral-gallery, #sci-examples) .gallery-item {border-radius:7px !important; box-shadow:none !important;}
-#example-strip-label, #channel-strip-label {min-height:20px;}
-#model-panel, #preview-panel {min-height:100px; padding:12px;
- background:var(--block-background-fill) !important; border:1px solid var(--border-color-primary) !important;
- border-radius:10px !important;}
-#model-controls, #preview-controls {gap:12px; min-height:74px; align-items:center;}
-#model-controls {align-items:flex-end;}
-:is(#model-panel, #preview-panel) .form {border:0; box-shadow:none; background:transparent;}
-:is(#model-panel, #preview-panel) .styler {background:transparent !important;}
-:is(#model-panel, #preview-panel) [data-testid="block-info"] {
- background:transparent; color:var(--body-text-color); padding:0;
- font-size:13px; font-weight:600; line-height:18px;}
-#model-dropdown .wrap:not(.default) {min-height:40px; border:1px solid var(--input-border-color) !important;
- border-radius:7px !important;}
-:is(#model-dropdown, #display-brightness, #pseudocolor) {border:0; padding:0; background:transparent;}
-#refresh-weights {white-space:nowrap; min-height:40px; height:40px; align-self:flex-end;
- border:1px solid var(--border-color-primary) !important; border-radius:8px !important;}
-#action-row {gap:12px;}
-#reconstruct, #clear-images {height:44px; min-height:44px;}
-#run-status {min-height:44px; padding:10px 12px; border:1px solid var(--border-color-primary) !important;
- border-radius:8px; background:var(--block-background-fill) !important;}
-#run-status p {font-size:12px; line-height:22px; margin:0;}
-#export-panel, #wavelength-settings {min-height:44px; padding:10px 12px;}
-:is(#export-panel, #wavelength-settings) > .label-wrap {min-height:22px; align-items:center;}
-:is(#measurement-panel, #spectrum-panel) {padding:12px;}
-:is(#measurement-panel, #spectrum-panel) > .label-wrap {min-height:24px; align-items:center;}
-:is(#export-panel, #wavelength-settings, #measurement-panel, #spectrum-panel) > .label-wrap {
- gap:12px; font-size:13px; font-weight:600;}
-#spectrum-plot {height:260px !important; min-height:260px;}
-:is(#rgb-input, #reconstruction-preview, #measurement-image, #mask-image) > label {
- max-width:calc(100% - 68px); white-space:normal; line-height:1.3;}
-:is(#rgb-input, #reconstruction-preview, #measurement-image, #mask-image) > label > span {flex-shrink:0;}
-#spectrum-plot .matplotlib {height:100% !important;}
-#spectrum-plot img {max-width:100%; max-height:100%; object-fit:contain;}
-#device-info p {font-size:12px; color:var(--body-text-color-subdued); margin:0;}
 
-@media (max-width:900px) {
- .row {flex-direction:column !important;}
- .row > * {min-width:0 !important; width:100% !important; flex-basis:auto !important;}
- img {max-width:100%;}
- #hero h1 {font-size:27px;}
- #model-panel, #preview-panel {min-height:0;}
- #model-controls, #preview-controls {min-height:0;}
- #spectrum-plot {height:auto !important; min-height:160px;}
- #spectrum-plot .matplotlib {height:auto !important;}
- #run-status p {line-height:20px;}
 
-}
-"""
+def project_badges():
+    """Embed the badge art so visitors don't have to contact a badge service."""
+
+    def icon(name):
+        data = b64encode((ROOT / "figure/badges" / f"{name}.svg").read_bytes()).decode("ascii")
+        return f'<img src="data:image/svg+xml;base64,{data}" alt="">'
+
+    logo = icon("huggingface")
+    resources = (
+        ("GitHub code", "https://github.com/caiyuanhao1998/MST", icon("github")),
+        ("MST on Zhihu", "https://zhuanlan.zhihu.com/p/501101943", icon("zhihu")),
+        ("MST paper on arXiv", "https://arxiv.org/abs/2111.07910", icon("arxiv")),
+        (
+            "MST++ · NTIRE 2022 winner",
+            "https://github.com/caiyuanhao1998/MST-plus-plus/",
+            '<span>NTIRE 2022</span><span class="award">Winner</span>',
+        ),
+        (
+            "Hugging Face models",
+            "https://huggingface.co/CaiYuanhao/MST",
+            f'<span>{logo}Hugging Face</span><span class="hub">models</span>',
+        ),
+        (
+            "MST++ RGB-to-HSI demo",
+            "https://huggingface.co/spaces/CaiYuanhao/MST-plus-plus",
+            f'<span>{logo}Demo</span><span class="hub">RGB-to-HSI</span>',
+        ),
+        (
+            "Online Demo",
+            "https://huggingface.co/spaces/CaiYuanhao/MST",
+            f'<span>{logo}</span><span class="hub">Online Demo</span>',
+        ),
+    )
+    links = (
+        f'<a href="{url}" aria-label="{label}" title="{label}" target="_blank" '
+        f'rel="noopener noreferrer">{badge}</a>'
+        for label, url, badge in resources
+    )
+    return '<nav aria-label="Project resources">' + "".join(links) + "</nav>"
+
+
+INIT_UI = r"""() => {
+    // Gradio resets its initial gallery selection when the first results arrive.
+    // Mark the active band from the preview label and expose full wavelengths.
+    const preview = document.querySelector("#reconstruction-preview");
+    const bands = document.querySelector("#spectral-gallery");
+    function markBand() {
+        const label = preview?.querySelector("label")?.textContent || "";
+        const current = label.trim().replace(/\s+/g, " ");
+        bands?.querySelectorAll("button.thumbnail-item").forEach(button => {
+            const description = button.querySelector("img")?.alt;
+            if (description) {
+                button.title = description;
+                button.setAttribute("aria-label", description);
+            }
+            const wavelength = description?.split("·").pop().trim();
+            button.setAttribute("aria-pressed", String(wavelength === current));
+        });
+    }
+    const observer = new MutationObserver(markBand);
+    if (preview) observer.observe(preview, {subtree: true, childList: true, characterData: true});
+    if (bands) observer.observe(bands, {subtree: true, childList: true, characterData: true});
+    markBand();
+    // The coded measurement is wider than a square band. Limit all three images
+    // to the height that fits the widest aspect ratio in its own column.
+    const comparison = document.querySelector("#comparison-row");
+    const views = comparison.querySelectorAll(".mst-image");
+    function alignImages() {
+        let limit = Infinity;
+        for (const view of views) {
+            const image = view.querySelector(".image-frame img");
+            if (!image?.naturalWidth) continue;
+            const width = image.closest(".image-frame").getBoundingClientRect().width;
+            if (width) limit = Math.min(limit, width * image.naturalHeight / image.naturalWidth);
+        }
+        if (Number.isFinite(limit)) comparison.style.setProperty("--photo-limit", limit + "px");
+    }
+    const imageSizes = new ResizeObserver(alignImages);
+    views.forEach(view => imageSizes.observe(view));
+    comparison.addEventListener("load", event => {
+        if (event.target.matches(".mst-image .image-frame img")) alignImages();
+    }, true);
+
+    // Keep the curve readable even on small phones without a separate analysis tab.
+    const plot = document.querySelector("#spectrum-plot");
+    const zoom = document.querySelector("#spectrum-zoom");
+    function expandSpectrum() {
+        const image = plot.querySelector("img");
+        if (!image || zoom.open || comparison.hasAttribute("data-running")) return;
+        zoom.querySelector("img").src = image.src;
+        zoom.showModal();
+    }
+    document.querySelector("#expand-spectrum").addEventListener("click", expandSpectrum);
+    plot.addEventListener("click", expandSpectrum);
+    zoom.addEventListener("click", () => zoom.close());
+
+    // Include time waiting in the local inference queue.
+    const run = document.querySelector("#reconstruct");
+    const runLabel = run.textContent;
+    run.setAttribute("aria-live", "polite");
+    const measurement = document.querySelector("#measurement-image");
+    const panels = [measurement, preview, plot, bands];
+    const clocks = panels.map(panel => {
+        const indicator = document.createElement("div");
+        indicator.className = "mst-activity";
+        indicator.setAttribute("aria-hidden", "true");
+        indicator.innerHTML = [
+            '<svg class="mst-hourglass" viewBox="0 0 32 32" fill="none" aria-hidden="true">',
+            '<path stroke="currentColor" stroke-width="2.2" stroke-linecap="round" ',
+            'd="M6 3H26 M6 29H26 M8 3V7C8 15 24 17 24 25V29 M24 3V7C24 15 8 17 8 25V29"/>',
+            '<g fill="#e9a22d">',
+            '<path class="mst-sand-top" d="M10.5 7H21.5Q21.5 10.5 16 13.5Q10.5 10.5 10.5 7Z"/>',
+            '<path class="mst-sand-bottom" d="M10.5 25H21.5Q21.5 21.5 16 18.5Q10.5 21.5 10.5 25Z"/>',
+            '</g></svg><span></span>',
+        ].join("");
+        panel.append(indicator);
+        return indicator.querySelector("span");
+    });
+    let timer = null;
+    run.addEventListener("click", event => {
+        if (timer !== null) {
+            event.stopImmediatePropagation();
+            return;
+        }
+        const started = performance.now();
+        function tick() {
+            const totalSeconds = Math.floor((performance.now() - started) / 1000);
+            const minutes = String(Math.floor(totalSeconds / 60)).padStart(2, "0");
+            const seconds = String(totalSeconds % 60).padStart(2, "0");
+            const elapsed = minutes + ":" + seconds;
+            for (const clock of clocks) clock.textContent = elapsed;
+        }
+        for (const panel of panels) panel.setAttribute("aria-busy", "true");
+        comparison.setAttribute("data-running", "");
+        run.textContent = "Running…";
+        tick();
+        timer = setInterval(tick, 1000);
+    }, true);
+    run.addEventListener("mst-finished", () => {
+        clearInterval(timer);
+        timer = null;
+        comparison.removeAttribute("data-running");
+        for (const panel of panels) panel.removeAttribute("aria-busy");
+        run.textContent = runLabel;
+    });
+
+    const root = document.querySelector("#mst-app");
+    function fit() {
+        root.toggleAttribute("data-short", window.innerHeight < 655);
+        root.toggleAttribute("data-mini", window.innerHeight < 575);
+    }
+    window.addEventListener("resize", fit);
+    fit();
+}"""
 
 
 def build_demo(engine):
@@ -118,240 +199,177 @@ def build_demo(engine):
     )
     output_root = ROOT / ".local/outputs"
     output_root.mkdir(parents=True, exist_ok=True)
+    examples = sorted((ROOT / "demo/examples/simulation").glob("scene_*.png"))
+    theme = gr.themes.Base(
+        primary_hue="indigo",
+        neutral_hue="slate",
+        font=("Inter", "system-ui", "sans-serif"),
+        font_mono=("Consolas", "monospace"),
+    ).set(
+        body_background_fill="#f5f7fb",
+        border_color_primary="#d6deea",
+        body_text_color_subdued="#475870",
+        body_text_color_subdued_dark="*neutral_300",
+        button_primary_background_fill="#3659a1",
+        button_primary_background_fill_hover="#294783",
+        button_primary_text_color="white",
+        button_primary_text_color_dark="white",
+        button_primary_background_fill_dark="#425fa6",
+        block_shadow="none",
+        layout_gap="12px",
+        button_large_radius="7px",
+        button_small_radius="6px",
+        block_radius="7px",
+    )
+    gallery_options = dict(
+        show_label=False,
+        height="auto",
+        format="png",
+        interactive=False,
+        allow_preview=False,
+        preview=False,
+        show_share_button=False,
+        show_download_button=False,
+        show_fullscreen_button=False,
+        min_width=0,
+    )
     with gr.Blocks(
-        title="MST · CVPR 2022",
-        css=CSS,
-        theme=gr.themes.Soft(
-            primary_hue="indigo",
-            neutral_hue="slate",
-            font=["Arial", "sans-serif"],
-            font_mono=["Consolas", "monospace"],
-        ).set(
-            block_border_width="1px",
-            block_border_width_dark="1px",
-            block_radius="10px",
-            block_shadow="none",
-            block_shadow_dark="none",
-            block_label_background_fill="*neutral_50",
-            block_label_background_fill_dark="*neutral_900",
-            block_label_text_color="*neutral_700",
-            block_label_text_color_dark="*neutral_200",
-            block_label_text_size="13px",
-            block_label_text_weight="600",
-            block_label_shadow="none",
-            input_radius="7px",
-            button_border_width="1px",
-            button_border_width_dark="1px",
-            button_large_text_size="14px",
-            button_large_text_weight="600",
-            button_large_padding="10px 16px",
-            button_large_radius="8px",
-            button_small_radius="8px",
-            button_secondary_shadow="none",
-            button_secondary_shadow_hover="none",
-            button_secondary_shadow_active="none",
-            button_primary_shadow="none",
-            button_primary_shadow_hover="none",
-            button_primary_shadow_active="none",
-        ),
-        analytics_enabled=False,
+        title="MST · CVPR 2022", theme=theme, css_paths=ROOT / "demo.css", analytics_enabled=False
     ) as demo:
-        gr.Markdown("# MST · CVPR 2022", elem_id="hero")
-        gr.Markdown(
-            "Upload an RGB image, choose a model, and click **Reconstruct**. "
-            "Click a spectral thumbnail to inspect a band."
-        )
         state = gr.State(value=None, time_to_live=3600, delete_callback=cleanup_result)
         band = gr.State(value=DEFAULT_CHANNEL)
-        with gr.Row(equal_height=False, elem_id="comparison-row"):
-            with gr.Column(scale=1, min_width=320, elem_id="input-column"):
-                source = gr.Image(
-                    label="RGB input",
-                    type="pil",
-                    image_mode="RGB",
-                    sources=["upload"],
-                    height=370,
-                    elem_id="rgb-input",
-                    show_share_button=False,
-                )
-                examples = sorted((ROOT / "demo/examples/simulation").glob("scene_*.png"))
-                example_gallery = None
-                if examples:
-                    gr.Markdown("**10 Official SCI RGB examples**", elem_id="example-strip-label")
-                    example_gallery = gr.Gallery(
-                        value=[(str(path), f"Scene {i:02d}") for i, path in enumerate(examples, 1)],
-                        label="10 Official SCI RGB examples",
-                        show_label=False,
-                        columns=len(examples),
-                        rows=1,
-                        height=116,
-                        object_fit="contain",
-                        format="png",
-                        interactive=False,
-                        allow_preview=False,
-                        preview=False,
+        # Keep the existing API inputs and outputs outside the visible workspace.
+        brightness = gr.Number(value=1, minimum=0.1, maximum=5, label="Brightness", visible=False)
+        color = gr.Checkbox(value=True, label="Pseudocolor", visible=False)
+        mask_image = gr.Image(label="Mask", visible=False, interactive=False, format="png")
+        status = gr.Markdown(visible=False)
+        with gr.Column(elem_id="mst-app", min_width=0):
+            with gr.Row(elem_id="mst-header"):
+                gr.HTML("<h1>MST <span>· CVPR 2022</span></h1>", elem_id="mst-title", padding=False)
+            gr.HTML(project_badges(), elem_id="mst-badges", padding=False)
+            with gr.Row(elem_id="comparison-row"):
+                with gr.Column(
+                    min_width=0, elem_id="input-column", elem_classes="mst-pane"
+                ):
+                    source = gr.Image(
+                        label="RGB",
+                        placeholder="Upload image",
+                        type="pil",
+                        image_mode="RGB",
+                        sources=["upload"],
+                        height="var(--image-height)",
+                        elem_id="rgb-input",
+                        elem_classes="mst-image",
                         show_share_button=False,
-                        show_download_button=False,
-                        show_fullscreen_button=False,
-                        elem_id="sci-examples",
                     )
-                with gr.Group(elem_id="model-panel"):
+                    example_gallery = None
+                    if examples:
+                        gr.Markdown("**SCI examples**", elem_id="example-strip-label")
+                        example_gallery = gr.Gallery(
+                            value=[
+                                (str(path), f"Scene {i:02d}")
+                                for i, path in enumerate(examples, 1)
+                            ],
+                            label="Official SCI RGB examples",
+                            columns=5,
+                            rows=2,
+                            object_fit="cover",
+                            elem_id="sci-examples",
+                            **gallery_options,
+                        )
                     with gr.Row(elem_id="model-controls"):
                         model = gr.Dropdown(
                             choices=choices,
                             value=initial,
-                            scale=4,
-                            label="Reconstruction model",
-                            container=True,
+                            label="Model",
+                            min_width=0,
                             elem_id="model-dropdown",
                         )
                         refresh = gr.Button(
-                            "Refresh Weights", scale=1, min_width=160, elem_id="refresh-weights"
+                            "Refresh weights",
+                            size="sm",
+                            min_width=0,
+                            elem_id="refresh-weights",
                         )
-                with gr.Row(elem_id="action-row"):
-                    run = gr.Button(
-                        "Reconstruct", variant="primary", scale=3, elem_id="reconstruct"
-                    )
-                    clear = gr.Button("Clear", scale=1, elem_id="clear-images")
-                status = gr.Markdown("Ready. Upload an RGB image to begin.", elem_id="run-status")
-            with gr.Column(scale=1, min_width=320, elem_id="result-column"):
-                overview = gr.Image(
-                    label=f"Reconstructed HSI · Ch {DEFAULT_CHANNEL} · {default_wavelength:g} nm",
-                    elem_id="reconstruction-preview",
-                    interactive=False,
-                    height=370,
-                    format="png",
-                    show_share_button=False,
-                )
-                gr.Markdown(
-                    "**Reconstructed spectral channels** · scroll and click to preview",
-                    elem_id="channel-strip-label",
-                )
-                gallery = gr.Gallery(
-                    label="Reconstructed spectral channels",
-                    show_label=False,
-                    columns=28,
-                    rows=1,
-                    height=116,
-                    object_fit="contain",
-                    format="png",
-                    interactive=False,
-                    allow_preview=False,
-                    preview=False,
-                    show_share_button=False,
-                    show_download_button=False,
-                    show_fullscreen_button=False,
-                    elem_id="spectral-gallery",
-                )
-                with gr.Group(elem_id="preview-panel"):
-                    with gr.Row(elem_id="preview-controls"):
-                        brightness = gr.Slider(
-                            0.1,
-                            5,
-                            value=1,
-                            step=0.05,
-                            scale=3,
-                            label="Preview brightness",
-                            container=True,
-                            elem_id="display-brightness",
+                    with gr.Row(elem_id="action-row"):
+                        run = gr.Button(
+                            "Reconstruct", variant="primary", elem_id="reconstruct"
                         )
-                        color = gr.Checkbox(
-                            value=True,
-                            label="Pseudocolor",
-                            scale=1,
-                            container=False,
-                            elem_id="pseudocolor",
-                        )
-                with gr.Accordion("Export selected channels", open=False, elem_id="export-panel"):
-                    export_channels = gr.CheckboxGroup(
-                        choices=[(f"Ch {i:02d}", i) for i in native_channels],
-                        value=native_channels,
-                        label="Channels to export",
-                        info="Tick channel numbers below. Thumbnail clicks only change the preview.",
-                        elem_id="export-channel-selection",
-                    )
-                    with gr.Row():
-                        select_all = gr.Button("Select all", size="sm")
-                        select_none = gr.Button("Select none", size="sm")
-                        select_current = gr.Button("Current channel only", size="sm")
-                    export_help = gr.Markdown(
-                        "Reconstruct an image first to enable export.", elem_id="export-help"
-                    )
-                    export_button = gr.Button(
-                        "Export selected channels",
-                        variant="primary",
+                        clear = gr.Button("Clear", elem_id="clear-images")
+                with gr.Column(
+                    min_width=0, elem_id="diagnostics-column", elem_classes="mst-pane"
+                ):
+                    measurement_image = gr.Image(
+                        label="Measurement",
+                        height="var(--image-height)",
                         interactive=False,
-                        elem_id="export-channels-button",
+                        format="png",
+                        show_share_button=False,
+                        elem_id="measurement-image",
+                        elem_classes="mst-image",
+                        min_width=0,
                     )
-                    with gr.Row():
-                        zip_file = gr.File(
-                            label="Selected PNG channels (ZIP)",
-                            interactive=False,
-                            height=85,
-                            elem_id="channel-zip",
-                        )
-                        mat_file = gr.File(
-                            label="Full HSI cube (MAT)",
-                            interactive=False,
-                            height=85,
-                            elem_id="full-cube-mat",
-                        )
-                    gr.Markdown(
-                        "Choose checkboxes → **Export selected channels** → download the ZIP. "
-                        "The MAT file always contains all 28 raw bands."
+                    gr.HTML(
+                        '<strong>Spectrum</strong>'
+                        '<button id="expand-spectrum" aria-label="Enlarge spectrum" '
+                        'title="Enlarge spectrum" type="button">'
+                        '<svg viewBox="0 0 16 16" width="14" height="14" fill="none" '
+                        'stroke="currentColor" stroke-width="1.4" aria-hidden="true">'
+                        '<path d="M6 2H2V6 M10 2H14V6 M2 10V14H6 M10 14H14V10"/>'
+                        '</svg></button>'
+                        '<dialog id="spectrum-zoom" aria-label="Enlarged spectrum">'
+                        '<button type="button" aria-label="Close spectrum">×</button>'
+                        '<img alt="Synthetic and reconstructed spectra"></dialog>',
+                        elem_id="spectrum-title",
+                        padding=False,
                     )
-                with gr.Accordion(
-                    "Wavelength labels (advanced)", open=False, elem_id="wavelength-settings"
-                ):
-                    wavelength_text = gr.Textbox(
-                        value=DEFAULT_WAVELENGTH_TEXT,
-                        lines=3,
-                        label="Wavelength labels (nm)",
-                        elem_id="wavelength-labels",
-                    )
-                    gr.Markdown(
-                        "Labels and pseudocolors are editable. Models keep their 28 trained bands."
-                    )
-                    with gr.Row():
-                        apply_settings = gr.Button("Apply wavelength labels")
-                        reset_settings = gr.Button("Reset repository defaults")
-        with gr.Row(equal_height=False, elem_id="diagnostics-row"):
-            with gr.Column(scale=1, min_width=320):
-                with gr.Accordion(
-                    "Measurement and sensing mask", open=True, elem_id="measurement-panel"
-                ):
-                    with gr.Row():
-                        measurement_image = gr.Image(
-                            label="CASSI measurement",
-                            height=260,
-                            interactive=False,
-                            format="png",
-                            show_share_button=False,
-                            elem_id="measurement-image",
-                        )
-                        mask_image = gr.Image(
-                            label="Sensing mask",
-                            height=260,
-                            interactive=False,
-                            format="png",
-                            show_share_button=False,
-                            elem_id="mask-image",
-                        )
-            with gr.Column(scale=1, min_width=320):
-                with gr.Accordion(
-                    "Spectrum · click the large result image to inspect a pixel",
-                    open=True,
-                    elem_id="spectrum-panel",
-                ):
                     spectrum = gr.Plot(
                         label="Synthetic and reconstructed spectra",
                         show_label=False,
                         elem_id="spectrum-plot",
                     )
-        gr.Markdown(
-            f"**Device:** `{engine.device}` · All inference and downloads remain local.",
-            elem_id="device-info",
+                with gr.Column(
+                    min_width=0, elem_id="result-column", elem_classes="mst-pane"
+                ):
+                    overview = gr.Image(
+                        label=f"{default_wavelength:g}\u00a0nm",
+                        elem_id="reconstruction-preview",
+                        elem_classes="mst-image",
+                        interactive=False,
+                        height="var(--image-height)",
+                        format="png",
+                        show_share_button=False,
+                    )
+                    gr.HTML(
+                        "<strong>Spectral channels</strong>"
+                        "<span>Click a pixel to view its spectrum.</span>",
+                        elem_id="channel-strip-label",
+                        padding=False,
+                    )
+                    gallery = gr.Gallery(
+                        label="Reconstructed spectral channels",
+                        columns=7,
+                        rows=4,
+                        object_fit="contain",
+                        elem_id="spectral-gallery",
+                        **gallery_options,
+                    )
+
+        # Retain the public API signatures without rendering additional screens.
+        export_channels = gr.CheckboxGroup(
+            choices=[(f"Ch {i:02d}", i) for i in native_channels],
+            value=native_channels,
+            label="Channels to export",
+            visible=False,
         )
+        wavelength_text = gr.Textbox(
+            value=DEFAULT_WAVELENGTH_TEXT, label="Wavelength labels (nm)", visible=False
+        )
+        mat_file = gr.File(label="Full HSI cube (MAT)", interactive=False, visible=False)
+        zip_file = gr.File(label="Selected PNG channels (ZIP)", interactive=False, visible=False)
+        export_help = gr.Markdown(visible=False)
+        export_button = gr.Button("Export selected channels", visible=False, interactive=False)
+        apply_settings = gr.Button("Apply wavelength labels", visible=False)
 
         outputs = [
             overview,
@@ -380,9 +398,9 @@ def build_demo(engine):
             if record is None:
                 return "Reconstruct an image first to enable export."
             if not indices:
-                return "No channels selected. Tick one or more checkboxes above."
+                return "No channels selected."
             noun = "channel" if len(indices) == 1 else "channels"
-            return f"**{len(indices)} {noun} selected.** Click **Export selected channels**, then download the ZIP."
+            return f"**{len(indices)} {noun} selected.**"
 
         def cleared(old):
             cleanup_result(old)
@@ -397,7 +415,7 @@ def build_demo(engine):
                 export_help: "Reconstruct an image first to enable export.",
                 export_button: gr.update(interactive=False),
                 state: None,
-                status: "Ready. Upload an RGB image to begin.",
+                status: "",
             }
 
         def channel_view(record, channel, gain, pseudocolor, wave):
@@ -409,9 +427,7 @@ def build_demo(engine):
                 if record is None
                 else band_image(record["cube"], channel - 1, wave, gain, pseudocolor)
             )
-            return gr.update(
-                value=preview, label=f"Reconstructed HSI · Ch {channel} · {wave[channel - 1]:g} nm"
-            )
+            return gr.update(value=preview, label=f"{wave[channel - 1]:g}\u00a0nm")
 
         def render(record, channel, gain, pseudocolor, labels, selected):
             wave = parse_wavelengths(labels)
@@ -449,9 +465,7 @@ def build_demo(engine):
             except ValueError as exc:
                 raise gr.Error(str(exc)) from exc
 
-        def reconstruct(
-            image, key, channel, gain, pseudocolor, labels, selected, old, progress=gr.Progress()
-        ):
+        def reconstruct(image, key, channel, gain, pseudocolor, labels, selected, old):
             record = None
             try:
                 parse_wavelengths(labels)
@@ -460,11 +474,9 @@ def build_demo(engine):
                     raise ValueError(
                         "No model selected. Run python scripts/download_demo_assets.py."
                     )
-                progress(0.1, desc="Generating synthetic HSI and CASSI measurement")
                 prepared = engine.prepare(image)
-                record = engine.reconstruct(prepared, key, progress)
+                record = engine.reconstruct(prepared, key)
                 record["artifact_dir"] = tempfile.mkdtemp(prefix="run-", dir=output_root)
-                progress(0.9, desc="Preparing previews and raw HSI download")
                 result = render(record, channel, gain, pseudocolor, labels, selected)
                 y = prepared["measurement"]
                 measurement_preview = np.rint(
@@ -472,7 +484,7 @@ def build_demo(engine):
                 ).astype(np.uint8)
                 h, w, _ = record["cube"].shape
                 elapsed = record["synthesis_seconds"] + record["inference_seconds"]
-                message = f"**{MODELS[key].label}** · {w} × {h} × 28 bands · {elapsed:.2f} s · Reconstruction complete."
+                message = f"**{MODELS[key].label}** · {w} × {h} × 28 bands · {elapsed:.2f} s"
                 if record["range_warning"]:
                     gr.Warning(record["range_warning"])
                     message += "\n\n**Output range warning:** " + record["range_warning"]
@@ -485,7 +497,6 @@ def build_demo(engine):
                     }
                 )
                 cleanup_result(old)
-                progress(1, desc="Done")
                 return result
             except (ValueError, OSError) as exc:
                 cleanup_result(record)
@@ -495,21 +506,28 @@ def build_demo(engine):
                 LOG.exception("Reconstruction failed")
                 raise gr.Error(f"Reconstruction failed: {exc}") from exc
 
-        def begin_reconstruction(old):
-            result = cleared(old)
-            result[status] = "**Reconstructing…**"
-            return result
-
-        run.click(
-            begin_reconstruction, [state], outputs, api_name=False, show_progress="hidden", **serial
+        generation = run.click(
+            cleared,
+            [state],
+            outputs,
+            api_name=False,
+            show_progress="hidden",
+            **serial,
         ).then(
             reconstruct,
             [source, model, band, brightness, color, wavelength_text, export_channels, state],
             outputs,
             api_name="reconstruct",
-            show_progress="minimal",
-            show_progress_on=[status],
+            show_progress="hidden",
             **serial,
+        )
+        # A client-only .then runs after errors too, without another server request.
+        generation.then(
+            fn=None,
+            js='() => { document.querySelector("#reconstruct").dispatchEvent(new Event("mst-finished")); }',
+            queue=False,
+            show_progress="hidden",
+            api_name=False,
         )
         if example_gallery is not None:
 
@@ -523,6 +541,15 @@ def build_demo(engine):
                 show_progress="hidden",
                 trigger_mode="always_last",
                 **serial,
+            )
+            # Clearing or replacing the input must allow the same scene to be selected again.
+            gr.on(
+                [source.clear, source.upload, clear.click],
+                lambda: gr.Gallery(selected_index=None),
+                outputs=example_gallery,
+                queue=False,
+                show_progress="hidden",
+                api_name=False,
             )
         source.change(cleared, [state], outputs, api_name=False, show_progress="hidden", **serial)
         clear.click(
@@ -563,67 +590,11 @@ def build_demo(engine):
             **serial,
         )
         view_inputs = [state, band, brightness, color, wavelength_text, export_channels]
-        brightness.release(
-            update_view, view_inputs, view_outputs, api_name=False, show_progress="hidden", **serial
-        )
-        color.change(
-            update_view, view_inputs, view_outputs, api_name=False, show_progress="hidden", **serial
-        )
         apply_settings.click(
             update_view,
             view_inputs,
             view_outputs,
             api_name="update_wavelengths",
-            show_progress="hidden",
-            **serial,
-        )
-
-        def reset_wavelengths(record, channel, gain, pseudocolor, selected):
-            return {
-                wavelength_text: DEFAULT_WAVELENGTH_TEXT,
-                **render(record, channel, gain, pseudocolor, DEFAULT_WAVELENGTH_TEXT, selected),
-            }
-
-        reset_settings.click(
-            reset_wavelengths,
-            [state, band, brightness, color, export_channels],
-            [wavelength_text] + view_outputs,
-            api_name=False,
-            show_progress="hidden",
-            **serial,
-        )
-
-        def selection_changed(record, selected):
-            indices = export_indices(selected)
-            return {
-                zip_file: None,
-                export_help: export_summary(record, selected),
-                export_button: gr.update(interactive=record is not None and bool(indices)),
-            }
-
-        export_channels.change(
-            selection_changed,
-            [state, export_channels],
-            [zip_file, export_help, export_button],
-            api_name=False,
-            show_progress="hidden",
-            **serial,
-        )
-        select_all.click(
-            lambda: native_channels,
-            outputs=export_channels,
-            api_name=False,
-            show_progress="hidden",
-            **serial,
-        )
-        select_none.click(
-            lambda: [], outputs=export_channels, api_name=False, show_progress="hidden", **serial
-        )
-        select_current.click(
-            lambda channel: [int(channel)],
-            [band],
-            export_channels,
-            api_name=False,
             show_progress="hidden",
             **serial,
         )
@@ -634,16 +605,15 @@ def build_demo(engine):
             try:
                 indices = export_indices(selected)
                 if not indices:
-                    raise ValueError("Tick at least one channel checkbox before exporting.")
+                    raise ValueError("Select at least one channel before exporting.")
                 wave = parse_wavelengths(labels)
                 _, zipped = export_result(
                     record, wave, indices, gain, pseudocolor, include_cube=False
                 )
-                names = ", ".join(str(i + 1) for i in indices)
                 noun = "channel" if len(indices) == 1 else "channels"
                 return (
                     zipped,
-                    f"**ZIP ready · {len(indices)} {noun}:** {names}. Click the ZIP file below to download.",
+                    f"**ZIP ready** · {len(indices)} {noun} exported.",
                 )
             except ValueError as exc:
                 raise gr.Error(str(exc)) from exc
@@ -653,21 +623,21 @@ def build_demo(engine):
             [state, export_channels, wavelength_text, brightness, color],
             [zip_file, export_help],
             api_name="export_selected_channels",
-            show_progress="minimal",
-            show_progress_on=[export_help],
+            show_progress="hidden",
             **serial,
         )
 
         def select_pixel(record, labels, event: gr.SelectData):
             if record is None:
-                return None
+                return gr.skip()
             try:
                 wave = parse_wavelengths(labels)
             except ValueError as exc:
                 raise gr.Error(str(exc)) from exc
             x, y = map(int, event.index)
             h, w, _ = record["cube"].shape
-            return spectrum_figure(record, wave, (min(max(x, 0), w - 1), min(max(y, 0), h - 1)))
+            point = (min(max(x, 0), w - 1), min(max(y, 0), h - 1))
+            return spectrum_figure(record, wave, point)
 
         overview.select(
             select_pixel,
@@ -677,6 +647,7 @@ def build_demo(engine):
             show_progress="hidden",
             **serial,
         )
+        demo.load(fn=None, js=INIT_UI, api_name=False)
     return demo.queue(max_size=16, default_concurrency_limit=1)
 
 
