@@ -52,14 +52,11 @@ if __name__ == "__main__":
     torch.manual_seed(opt.seed)
     torch.cuda.manual_seed(opt.seed)
 
-    ## Initialize weight
-    for layer in model.modules():
-        if isinstance(layer, nn.Conv2d):
-            nn.init.xavier_uniform_(layer.weight)
-            # nn.init.constant_(layer.bias, 0.0)
-        if isinstance(layer, nn.ConvTranspose2d):
-            nn.init.xavier_uniform_(layer.weight)
-            # nn.init.constant_(layer.bias, 0.0)
+    # Only initialize from scratch. model_generator already loaded any checkpoint.
+    if opt.pretrained_model_path is None:
+        for layer in model.modules():
+            if isinstance(layer, (nn.Conv2d, nn.ConvTranspose2d)):
+                nn.init.xavier_uniform_(layer.weight)
 
     logger = gen_log(model_path)
     logger.info("Learning rate:{}, batch_size:{}.\n".format(opt.learning_rate, opt.batch_size))
