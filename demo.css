@@ -15,7 +15,7 @@
     --pane-gap: 8px;
     --title-h: 26px;
     --control: clamp(32px, calc(var(--viewport) * .052), 38px);
-    --pane-h: clamp(330px, calc(var(--viewport) - 106px), 756px);
+    --pane-h: clamp(330px, calc(var(--viewport) - 86px - var(--badges-h, 44px)), 756px);
     --lower-h: clamp(150px, calc(var(--viewport) * .31), 250px);
     /* Align both rows across all three columns, including their borders and headings. */
     --image-height: calc(var(--pane-h) - 2 * var(--pane-pad) - 2px - 2 * var(--pane-gap) - 18px - var(--lower-h));
@@ -40,14 +40,16 @@
     overflow: visible !important;
 }
 #mst-badges { margin-bottom: clamp(5px, .625vw, 8px); }
-#mst-badges nav { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; }
+#mst-badges nav { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; }
+#mst-badges nav > div { display: flex; flex-wrap: wrap; align-items: center; gap: inherit; }
 #mst-badges a {
     display: inline-flex;
     align-items: center;
     height: 20px;
     overflow: hidden;
     border-radius: 3px;
-    font: 11px/20px Verdana, sans-serif;
+    font: 11px/1 Verdana, Geneva, "DejaVu Sans", sans-serif;
+    text-shadow: 0 1px 1px rgb(0 0 0 / 30%);
     text-decoration: none;
     white-space: nowrap;
 }
@@ -63,8 +65,10 @@
     background: linear-gradient(#606060, #494949);
     color: #fff;
 }
-#mst-badges span img { height: 14px; width: 14px; }
-#mst-badges .hub { background: linear-gradient(#d2b500, #b79d00); }
+#mst-badges span img { height: min(14px, 90%); width: auto; }
+#mst-badges .paper { background: linear-gradient(#b82b2b, #a11818); }
+#mst-badges .zhihu { background: linear-gradient(#138af8, #0077e6); }
+#mst-badges .hub { background: linear-gradient(#d5b813, #c2a600); }
 #mst-badges .award { background: linear-gradient(#ff649e, #e84280); }
 
 /* The 310 × 256 measurement gets a wider column between equal side panels. */
@@ -359,7 +363,7 @@
         /* Share the available height between the three aligned previews,
            the centered spectrum and all 28 band thumbnails. */
         --examples-h: clamp(26px, 8vw, 48px);
-        --room: calc(var(--viewport) - var(--examples-h) - 192px);
+        --room: calc(var(--viewport) - var(--examples-h) - 156px - var(--badges-h, 64px));
         --image-height: clamp(84px, min(31vw + 10px, var(--room) * .38), 270px);
         --lower-h: clamp(78px, min(38vw, var(--room) * .31), 210px);
         --analysis-h: clamp(74px, calc(var(--room) - var(--image-height) - var(--lower-h)), 248px);
@@ -399,22 +403,13 @@
     #rgb-input .upload-container .wrap { padding: 0; margin: 0 3px; font-size: 12px; }
     #rgb-input .upload-container .icon-wrap { width: 24px; margin-bottom: 4px; }
     #rgb-input .upload-container { font-size: .8125rem; }
-    #mst-badges nav { gap: 4px; }
 }
 @media (min-width: 501px) and (max-width: 1023px) {
     #mst-app {
-        --room: calc(var(--viewport) - var(--examples-h) - 203px);
         --lower-h: clamp(62px, calc(var(--room) * .24), 134px);
         --image-height: clamp(88px, min(31vw + 10px, var(--room) * .42), 260px);
     }
     #spectral-gallery { --cols: 14; --rows: 2; }
-}
-/* Keep the three Hugging Face links together when seven badges need two rows. */
-@media (min-width: 501px) and (max-width: 829px) and (min-height: 575px) {
-    #mst-badges nav { max-width: 440px; }
-}
-@media (min-width: 735px) and (max-width: 1023px) {
-    #mst-app { --room: calc(var(--viewport) - 229px); }
 }
 @media (max-width: 460px) {
     :is(#measurement-image, #reconstruction-preview) .image-container:not(:fullscreen) .download-link { display: none; }
@@ -422,7 +417,8 @@
 @media (max-width: 500px) {
     #mst-title h1 { font-size: 1.125rem; }
     #mst-badges a { height: 16px; font-size: 10px; }
-    #mst-badges a span { padding-inline: 4px; gap: 3px; }
+    #mst-badges a span { padding-inline: 3px; gap: 3px; }
+    #mst-badges nav > div:first-child { max-width: 305px; }
     #model-dropdown .container { grid-template-columns: minmax(0, 1fr); }
     #model-dropdown [data-testid="block-info"] { display: none; }
     #spectrum-title .prose { font-size: .75rem; }
@@ -444,21 +440,18 @@
         gap: 4px;
         --pane-gap: 4px;
         --control: 32px;
-        --room: calc(var(--viewport) - 216px);
+        --room: calc(var(--viewport) - 156px - var(--badges-h, 48px));
     }
-    #mst-app[data-mini] { --room: calc(var(--viewport) - 188px); }
     #mst-app[data-short] #comparison-row { padding: 6px; }
     #mst-app[data-short] #sci-examples { height: 26px; }
     #mst-app[data-short] #rgb-input .upload-container .icon-wrap { display: none; }
 
     #mst-app[data-mini] #mst-badges a { height: 13px; font-size: 9px; }
-    #mst-app[data-mini] #mst-badges a span { padding-inline: 3px; }
+    #mst-app[data-mini] #mst-badges a span { padding-inline: 2px; gap: 2px; letter-spacing: -.15px; }
+    #mst-app[data-mini] #mst-badges nav { gap: 2px; }
     #mst-app[data-mini] #mst-title h1 { font-size: 15px; padding-inline-start: 5px; }
 }
 
-@media (max-width: 500px), (min-width: 735px) and (max-width: 1023px) {
-    #mst-app[data-short]:not([data-mini]) { --room: calc(var(--viewport) - 198px); }
-}
 @media (max-width: 349px) {
     #mst-badges a { height: 13px; font-size: 9px; }
     #mst-badges nav { gap: 2px; }
@@ -469,7 +462,8 @@
 @media (min-width: 501px) and (max-width: 1023px) and (max-height: 420px) {
     .gradio-container:has(#mst-app) { padding-block: 3px !important; }
     #mst-app[data-mini] {
-        --image-height: clamp(70px, calc(var(--viewport) - 252px), 133px);
+        --room: calc(var(--viewport) - 136px - var(--badges-h, 28px));
+        --image-height: clamp(48px, calc(var(--room) - var(--lower-h)), 133px);
         --lower-h: clamp(80px, calc(var(--viewport) * .26), 112px);
         --analysis-h: var(--lower-h);
     }
