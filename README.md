@@ -2,9 +2,10 @@
 
 # A Toolbox for Spectral Compressive Imaging
 
-[![Hugging Face](figure/badges/huggingface-models.svg)](https://huggingface.co/CaiYuanhao/MST)
-[![Demo RGB-to-HSI](figure/badges/demo-rgb-to-hsi.svg)](https://huggingface.co/spaces/CaiYuanhao/MST-plus-plus)
-[![Demo SCI Reconstruction](figure/badges/demo-sci-reconstruction.svg)](https://huggingface.co/spaces/CaiYuanhao/MST)
+[![Hugging Face Dataset](https://img.shields.io/badge/🤗%20Hugging%20Face-Dataset-yellow)](https://huggingface.co/datasets/CaiYuanhao/MST)
+[![Hugging Face Model](https://img.shields.io/badge/🤗%20Hugging%20Face-Model-yellow)](https://huggingface.co/CaiYuanhao/MST)
+[![RGB-to-HSI Demo](https://img.shields.io/badge/🤗%20Online-Demo%20%28RGB--to--HSI%29-yellow)](https://huggingface.co/spaces/CaiYuanhao/MST-plus-plus)
+[![SCI Reconstruction Demo](https://img.shields.io/badge/🤗%20Online-Demo%20%28SCI%20Reconstruction%29-yellow)](https://huggingface.co/spaces/CaiYuanhao/MST)
 
 [![arXiv](https://img.shields.io/badge/arXiv-MST-B31B1B)](https://arxiv.org/abs/2111.07910)
 [![NTIRE](https://img.shields.io/badge/NTIRE_2022-Winner-FF5797)](https://github.com/caiyuanhao1998/MST-plus-plus/)
@@ -162,7 +163,18 @@ This installs the training, testing, and Gradio demo dependencies together.
 
 
 ## 3. Prepare Dataset:
-Download cave_1024_28 ([Baidu Disk](https://pan.baidu.com/s/1X_uXxgyO-mslnCTn4ioyNQ), code: `fo0q` | [One Drive](https://bupteducn-my.sharepoint.com/:f:/g/personal/mengziyi_bupt_edu_cn/EmNAsycFKNNNgHfV9Kib4osB7OD4OSu-Gu6Qnyy5PweG0A?e=5NrM6S)), CAVE_512_28 ([Baidu Disk](https://pan.baidu.com/s/1ue26weBAbn61a7hyT9CDkg), code: `ixoe` | [One Drive](https://mailstsinghuaeducn-my.sharepoint.com/:f:/g/personal/lin-j21_mails_tsinghua_edu_cn/EjhS1U_F7I1PjjjtjKNtUF8BJdsqZ6BSMag_grUfzsTABA?e=sOpwm4)), KAIST_CVPR2021 ([Baidu Disk](https://pan.baidu.com/s/1LfPqGe0R_tuQjCXC_fALZA), code: `5mmn` | [One Drive](https://mailstsinghuaeducn-my.sharepoint.com/:f:/g/personal/lin-j21_mails_tsinghua_edu_cn/EkA4B4GU8AdDu0ZkKXdewPwBd64adYGsMPB8PNCuYnpGlA?e=VFb3xP)), TSA_simu_data ([Baidu Disk](https://pan.baidu.com/s/1LI9tMaSprtxT8PiAG1oETA), code: `efu8` | [One Drive](https://1drv.ms/u/s!Au_cHqZBKiu2gYFDwE-7z1fzeWCRDA?e=ofvwrD)), TSA_real_data ([Baidu Disk](https://pan.baidu.com/s/1RoOb1CKsUPFu0r01tRi5Bg), code: `eaqe` | [One Drive](https://1drv.ms/u/s!Au_cHqZBKiu2gYFTpCwLdTi_eSw6ww?e=uiEToT)), and then put them into the corresponding folders of `datasets/` and recollect them as the following form:
+
+Download the training and test data from [Hugging Face](https://huggingface.co/datasets/CaiYuanhao/MST). Each TSA archive includes the test scenes and sensing masks for the corresponding experiment.
+
+| Dataset | Used for | Hugging Face | Baidu Disk | OneDrive |
+| --- | --- | --- | --- | --- |
+| `cave_1024_28` | Simulation training | [Download](https://huggingface.co/datasets/CaiYuanhao/MST/resolve/main/cave_1024_28.zip) | [Download](https://pan.baidu.com/s/1X_uXxgyO-mslnCTn4ioyNQ) (`fo0q`) | [Download](https://bupteducn-my.sharepoint.com/:f:/g/personal/mengziyi_bupt_edu_cn/EmNAsycFKNNNgHfV9Kib4osB7OD4OSu-Gu6Qnyy5PweG0A?e=5NrM6S) |
+| `CAVE_512_28` | Real-scene training | [Download](https://huggingface.co/datasets/CaiYuanhao/MST/tree/main/CAVE_512_28) | [Download](https://pan.baidu.com/s/1ue26weBAbn61a7hyT9CDkg) (`ixoe`) | [Download](https://mailstsinghuaeducn-my.sharepoint.com/:f:/g/personal/lin-j21_mails_tsinghua_edu_cn/EjhS1U_F7I1PjjjtjKNtUF8BJdsqZ6BSMag_grUfzsTABA?e=sOpwm4) |
+| `KAIST_CVPR2021` | Real-scene training | [Download](https://huggingface.co/datasets/CaiYuanhao/MST/tree/main/KAIST_CVPR2021) | [Download](https://pan.baidu.com/s/1LfPqGe0R_tuQjCXC_fALZA) (`5mmn`) | [Download](https://mailstsinghuaeducn-my.sharepoint.com/:f:/g/personal/lin-j21_mails_tsinghua_edu_cn/EkA4B4GU8AdDu0ZkKXdewPwBd64adYGsMPB8PNCuYnpGlA?e=VFb3xP) |
+| `TSA_simu_data` | Simulation testing | [Download](https://huggingface.co/datasets/CaiYuanhao/MST/resolve/main/TSA_simu_data.zip) | [Download](https://pan.baidu.com/s/1LI9tMaSprtxT8PiAG1oETA) (`efu8`) | [Download](https://1drv.ms/u/s!Au_cHqZBKiu2gYFDwE-7z1fzeWCRDA?e=ofvwrD) |
+| `TSA_real_data` | Real-scene testing | [Download](https://huggingface.co/datasets/CaiYuanhao/MST/resolve/main/TSA_real_data.zip) | [Download](https://pan.baidu.com/s/1RoOb1CKsUPFu0r01tRi5Bg) (`eaqe`) | [Download](https://1drv.ms/u/s!Au_cHqZBKiu2gYFTpCwLdTi_eSw6ww?e=uiEToT) |
+
+Extract the `cave_1024_28` archive directly into `datasets/`. Extract each TSA archive into its own folder, either `datasets/TSA_simu_data/` or `datasets/TSA_real_data/`. Place the `CAVE_512_28` and `KAIST_CVPR2021` folders under `datasets/` as shown below.
 
 ```shell
 |--MST
@@ -178,10 +190,10 @@ Download cave_1024_28 ([Baidu Disk](https://pan.baidu.com/s/1X_uXxgyO-mslnCTn4io
             |--scene1.mat
             |--scene2.mat
             ：  
-            |--scene205.mat
+            |--scene242.mat
         |--CAVE_512_28
-            |--scene1.mat
-            |--scene2.mat
+            |--scene01.mat
+            |--scene02.mat
             ：  
             |--scene30.mat
         |--KAIST_CVPR2021  
@@ -206,7 +218,7 @@ Download cave_1024_28 ([Baidu Disk](https://pan.baidu.com/s/1X_uXxgyO-mslnCTn4io
                 |--scene5.mat
 ```
 
-Following TSA-Net and DGSMP, we use the CAVE dataset (cave_1024_28) as the simulation training set. Both the CAVE (CAVE_512_28) and KAIST (KAIST_CVPR2021) datasets are used as the real training set. 
+Following TSA-Net and DGSMP, we train on CAVE for simulation experiments and on both CAVE and KAIST for real-scene experiments. The [simulation data loader](simulation/train_code/utils.py#L36-L53) uses scenes 1–205 of the 242 files in the `cave_1024_28` archive.
 
 
 &nbsp;
