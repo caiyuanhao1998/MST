@@ -39,18 +39,20 @@ def project_badges():
         data = b64encode((ROOT / "figure/badges" / f"{name}.svg").read_bytes()).decode("ascii")
         return f'<img src="data:image/svg+xml;base64,{data}" alt="">'
 
-    def row(items):
-        links = (
-            f'<a href="{url}" aria-label="{label}" title="{label}" target="_blank" '
-            f'rel="noopener noreferrer">{badge}</a>'
-            for label, url, badge in items
+    def hub_badge(prefix, text, short):
+        return (
+            f"<span>{logo}<span>{prefix}</span></span>"
+            f'<span class="hub"><span>{text}</span><span class="short">{short}</span></span>'
         )
-        return "<div>" + "".join(links) + "</div>"
 
     zhihu = icon("zhihu-label")
     logo = icon("huggingface")
-    project = (
-        ("GitHub code", "https://github.com/caiyuanhao1998/MST", icon("github")),
+    resources = (
+        (
+            "GitHub code",
+            "https://github.com/caiyuanhao1998/MST",
+            f'<span class="brand">{icon("github")}</span><span class="code">Code</span>',
+        ),
         (
             "MST paper on arXiv",
             "https://arxiv.org/abs/2111.07910",
@@ -59,47 +61,50 @@ def project_badges():
         (
             "MST++ · NTIRE 2022 winner",
             "https://github.com/caiyuanhao1998/MST-plus-plus/",
-            '<span>NTIRE 2022</span><span class="award">Winner</span>',
+            '<span>NTIRE<span>&nbsp;2022</span></span><span class="award">Winner</span>',
         ),
         (
             "MST on Zhihu",
             "https://zhuanlan.zhihu.com/p/501101943",
-            f'{zhihu}<span class="zhihu">MST</span>',
+            f'<span class="brand">{zhihu}</span><span class="zhihu">MST</span>',
         ),
         (
             "CST on Zhihu",
             "https://zhuanlan.zhihu.com/p/544979161",
-            f'{zhihu}<span class="zhihu">CST</span>',
+            f'<span class="brand">{zhihu}</span><span class="zhihu">CST</span>',
         ),
         (
             "DAUHST on Zhihu",
             "https://zhuanlan.zhihu.com/p/576280023",
-            f'{zhihu}<span class="zhihu">DAUHST</span>',
+            f'<span class="brand">{zhihu}</span><span class="zhihu">DAUHST</span>',
         ),
-    )
-    hub = (
         (
             "Hugging Face Dataset",
             "https://huggingface.co/datasets/CaiYuanhao/MST",
-            f'<span>{logo}Hugging Face</span><span class="hub">Dataset</span>',
+            hub_badge("Hugging Face", "Dataset", "Data"),
         ),
         (
             "Hugging Face Model",
             "https://huggingface.co/CaiYuanhao/MST",
-            f'<span>{logo}Hugging Face</span><span class="hub">Model</span>',
+            hub_badge("Hugging Face", "Model", "Model"),
         ),
         (
             "Online Demo (RGB-to-HSI)",
             "https://huggingface.co/spaces/CaiYuanhao/MST-plus-plus",
-            f'<span>{logo}Online</span><span class="hub">Demo (RGB-to-HSI)</span>',
+            hub_badge("Online", "Demo (RGB-to-HSI)", "RGB"),
         ),
         (
             "Online Demo (SCI Reconstruction)",
             "https://huggingface.co/spaces/CaiYuanhao/MST",
-            f'<span>{logo}Online</span><span class="hub">Demo (SCI Reconstruction)</span>',
+            hub_badge("Online", "Demo (SCI Reconstruction)", "SCI"),
         ),
     )
-    return f'<nav aria-label="Project resources">{row(project)}{row(hub)}</nav>'
+    links = (
+        f'<a href="{url}" aria-label="{label}" title="{label}" target="_blank" '
+        f'rel="noopener noreferrer">{badge}</a>'
+        for label, url, badge in resources
+    )
+    return '<nav aria-label="Project resources">' + "".join(links) + "</nav>"
 
 
 INIT_UI = r"""() => {
@@ -208,7 +213,7 @@ INIT_UI = r"""() => {
     });
 
     const root = document.querySelector("#mst-app");
-    // A narrow screen can wrap either badge row. Reserve its actual height.
+    // Reserve the height of the single badge row as its labels adapt to the viewport.
     new ResizeObserver(([entry]) => {
         root.style.setProperty("--badges-h", entry.contentRect.height + "px");
     }).observe(document.querySelector("#mst-badges"));
