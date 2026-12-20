@@ -90,7 +90,7 @@ def check_browser(page, url, output):
     expect(page).to_have_title("MST · CVPR 2022")
     expect(page.locator("#mst-title h1")).to_have_text("MST · CVPR 2022")
     expect(page.locator("#mst-badges a")).to_have_count(10)
-    link = page.get_by_role("link", name="Online Demo (SCI Reconstruction)", exact=True)
+    link = page.get_by_role("link", name="Online Demo | SCI Reconstruction", exact=True)
     expect(link).to_have_attribute("href", SPACE)
     expect(link).to_have_attribute("target", "_blank")
     expect(page.locator("#mst-counts, #run-status, [role=tab]:visible")).to_have_count(0)

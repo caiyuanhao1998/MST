@@ -89,14 +89,14 @@ def project_badges():
             hub_badge("Hugging Face", "Model", "Model"),
         ),
         (
-            "Online Demo (RGB-to-HSI)",
+            "Online Demo | RGB-to-HSI",
             "https://huggingface.co/spaces/CaiYuanhao/MST-plus-plus",
-            hub_badge("Online", "Demo (RGB-to-HSI)", "RGB"),
+            hub_badge("Online Demo", "RGB-to-HSI", "RGB"),
         ),
         (
-            "Online Demo (SCI Reconstruction)",
+            "Online Demo | SCI Reconstruction",
             "https://huggingface.co/spaces/CaiYuanhao/MST",
-            hub_badge("Online", "Demo (SCI Reconstruction)", "SCI"),
+            hub_badge("Online Demo", "SCI Reconstruction", "SCI"),
         ),
     )
     links = (

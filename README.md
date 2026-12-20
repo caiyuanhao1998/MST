@@ -10,8 +10,8 @@
 
 [![Hugging Face Dataset](https://img.shields.io/badge/🤗%20Hugging%20Face-Dataset-yellow)](https://huggingface.co/datasets/CaiYuanhao/MST)
 [![Hugging Face Model](https://img.shields.io/badge/🤗%20Hugging%20Face-Model-yellow)](https://huggingface.co/CaiYuanhao/MST)
-[![RGB-to-HSI Demo](https://img.shields.io/badge/🤗%20Online-Demo%20%28RGB--to--HSI%29-yellow)](https://huggingface.co/spaces/CaiYuanhao/MST-plus-plus)
-[![SCI Reconstruction Demo](https://img.shields.io/badge/🤗%20Online-Demo%20%28SCI%20Reconstruction%29-yellow)](https://huggingface.co/spaces/CaiYuanhao/MST)
+[![Online Demo | RGB-to-HSI](https://img.shields.io/badge/🤗%20Online%20Demo-RGB--to--HSI-yellow)](https://huggingface.co/spaces/CaiYuanhao/MST-plus-plus)
+[![Online Demo | SCI Reconstruction](https://img.shields.io/badge/🤗%20Online%20Demo-SCI%20Reconstruction-yellow)](https://huggingface.co/spaces/CaiYuanhao/MST)
 
 #### Authors
 Yuanhao Cai*, Jing Lin*, Xiaowan Hu, Haoqian Wang, Xin Yuan, Yulun Zhang, Radu Timofte, and Luc Van Gool
