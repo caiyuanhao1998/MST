@@ -2,16 +2,16 @@
 
 # A Toolbox for Spectral Compressive Imaging
 
+[![arXiv](https://img.shields.io/badge/arXiv-MST-B31B1B)](https://arxiv.org/abs/2111.07910)
+[![NTIRE](https://img.shields.io/badge/NTIRE_2022-Winner-FF5797)](https://github.com/caiyuanhao1998/MST-plus-plus/)
+[![知乎解读 MST](https://img.shields.io/badge/知乎解读-MST-0084FF?logo=zhihu&logoColor=white)](https://zhuanlan.zhihu.com/p/501101943)
+[![知乎解读 CST](https://img.shields.io/badge/知乎解读-CST-0084FF?logo=zhihu&logoColor=white)](https://zhuanlan.zhihu.com/p/544979161)
+[![知乎解读 DAUHST](https://img.shields.io/badge/知乎解读-DAUHST-0084FF?logo=zhihu&logoColor=white)](https://zhuanlan.zhihu.com/p/576280023)
+
 [![Hugging Face Dataset](https://img.shields.io/badge/🤗%20Hugging%20Face-Dataset-yellow)](https://huggingface.co/datasets/CaiYuanhao/MST)
 [![Hugging Face Model](https://img.shields.io/badge/🤗%20Hugging%20Face-Model-yellow)](https://huggingface.co/CaiYuanhao/MST)
 [![RGB-to-HSI Demo](https://img.shields.io/badge/🤗%20Online-Demo%20%28RGB--to--HSI%29-yellow)](https://huggingface.co/spaces/CaiYuanhao/MST-plus-plus)
 [![SCI Reconstruction Demo](https://img.shields.io/badge/🤗%20Online-Demo%20%28SCI%20Reconstruction%29-yellow)](https://huggingface.co/spaces/CaiYuanhao/MST)
-
-[![arXiv](https://img.shields.io/badge/arXiv-MST-B31B1B)](https://arxiv.org/abs/2111.07910)
-[![NTIRE](https://img.shields.io/badge/NTIRE_2022-Winner-FF5797)](https://github.com/caiyuanhao1998/MST-plus-plus/)
-[![zhihu](https://img.shields.io/badge/知乎解读-MST-0084FF)](https://zhuanlan.zhihu.com/p/501101943)
-[![zhihu](https://img.shields.io/badge/知乎解读-CST-0084FF)](https://zhuanlan.zhihu.com/p/544979161)
-[![zhihu](https://img.shields.io/badge/知乎解读-DAUHST-0084FF)](https://zhuanlan.zhihu.com/p/576280023)
 
 #### Authors
 Yuanhao Cai*, Jing Lin*, Xiaowan Hu, Haoqian Wang, Xin Yuan, Yulun Zhang, Radu Timofte, and Luc Van Gool
